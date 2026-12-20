@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diploma Maths Challenge</title>
+<style>
+:root{--bg:#10172a;--panel:#1c2742;--text:#f7f8ff;--muted:#c3cbe0;--accent:#62e6c5;--blue:#7da7ff;--wrong:#ff7d8b}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#10172a,#263c66);color:var(--text);min-height:100vh;padding:20px}
+main{max-width:850px;margin:auto}
+header{text-align:center;padding:18px 8px}
+header .emoji{font-size:46px}
+h1{margin:8px 0;color:var(--accent)}
+.subtitle{color:var(--muted)}
+.card{background:rgba(28,39,66,.96);padding:22px;border-radius:18px;margin:16px 0;box-shadow:0 10px 28px #0005}
+button,input{font:inherit}
+button{border:0;border-radius:10px;padding:12px 18px;background:var(--accent);color:#102033;font-weight:bold;cursor:pointer;margin:5px}
+button.secondary{background:var(--blue)}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=url]{padding:11px;border-radius:9px;border:1px solid #7180a5;width:100%;margin:8px 0;background:#fff;color:#172033}
+.stats{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-weight:bold}
+.progress{height:10px;background:#35415e;border-radius:20px;overflow:hidden;margin:15px 0}
+#bar{height:100%;width:0;background:var(--accent);transition:width .25s}
+#question{font-size:1.25rem;line-height:1.5;margin:20px 0}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.answer{background:#334363;color:white;text-align:left;border:2px solid transparent}
+.answer:hover{border-color:var(--accent)}
+.answer.correct{background:#17694f;border-color:#62e6c5}
+.answer.incorrect{background:#7d3441;border-color:var(--wrong)}
+#feedback{min-height:28px;color:var(--accent);font-weight:bold;margin:12px 0}
+.small{font-size:.9rem;color:var(--muted);line-height:1.5}
+.hidden{display:none}
+#qrcode img{margin:12px auto;background:white;padding:8px;border-radius:8px;max-width:100%}
+footer{text-align:center;color:var(--muted);padding:18px}
+@media(max-width:560px){.answers{grid-template-columns:1fr}body{padding:12px}.card{padding:17px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="emoji">🧮🎯</div>
+  <h1>Diploma Maths Challenge</h1>
+  <p class="subtitle">Learn mathematics • Answer questions • Earn points!</p>
+</header>
+
+<section class="card" id="welcome">
+  <h2>Welcome, Maths Champion!</h2>
+  <p>Play a fun quiz for Diploma 1st Year Mathematics.</p>
+  <label for="category">Choose a topic:</label>
+  <select id="category">
+    <option value="All">All Topics</option>
+    <option value="Algebra">Algebra</option>
+    <option value="Trigonometry">Trigonometry</option>
+    <option value="Matrices">Matrices</option>
+    <option value="Differentiation">Differentiation</option>
+    <option value="Integration">Integration</option>
+    <option value="Probability">Probability</option>
+  </select>
+  <button onclick="startGame()">▶ Start Game</button>
+  <p class="small">10 questions • 40 seconds per question • 10 points for each correct answer • No negative marks.</p>
+</section>
+
+<section class="card hidden" id="game">
+  <div class="stats">
+    <span id="counter">Question 1 / 10</span>
+    <span>⭐ Score: <span id="score">0</span></span>
+    <span>⏱ Time: <span id="timer">40</span>s</span>
+  </div>
+  <div class="progress"><div id="bar"></div></div>
+  <div id="topic" class="small"></div>
+  <div id="question"></div>
+  <div class="answers" id="answers"></div>
+  <div id="feedback" aria-live="polite"></div>
+  <button id="next" class="secondary hidden" onclick="nextQuestion()">Next Question →</button>
+</section>
+
+<section class="card hidden" id="result">
+  <h2>🏆 Game Completed!</h2>
+  <h3 id="finalScore"></h3>
+  <p id="message"></p>
+  <button onclick="startGame()">Play Again</button>
+  <button class="secondary" onclick="showHome()">Choose Topic</button>
+</section>
+
+<section class="card">
+  <h2>📱 Create a QR Code for Your Game</h2>
+  <p class="small">This QR code opens your Diploma Maths Challenge game.</p>
+  <input id="gameUrl" type="url" value="https://KLMCE.github.io/diploma-maths-game" readonly>
+  <button onclick="makeQR()">Create QR Code</button>
+  <div id="qrcode"></div>
+  <p class="small">Scan the QR code with a phone camera to open your published game.</p>
+</section>
+
+<footer>Made for Diploma Mathematics Day ❤️ | KLMCE</footer>
+</main>
+
+<script>
+const questions = [
+ {t:"Algebra",q:"If x + 5 = 12, what is x?",a:["5","7","12","17"],c:1,e:"Subtract 5 from both sides: x = 12 − 5 = 7."},
+ {t:"Algebra",q:"What is the value of (a + b)²?",a:["a² + b²","a² − 2ab + b²","a² + 2ab + b²","2a + 2b"],c:2,e:"The identity is (a + b)² = a² + 2ab + b²."},
+ {t:"Trigonometry",q:"What is sin 30°?",a:["0","1/2","√3/2","1"],c:1,e:"sin 30° = 1/2."},
+ {t:"Trigonometry",q:"What is cos 0°?",a:["0","1/2","1","−1"],c:2,e:"cos 0° = 1."},
+ {t:"Matrices",q:"A matrix with one row and three columns has order:",a:["3 × 1","1 × 3","1 × 1","3 × 3"],c:1,e:"Order is rows × columns, so it is 1 × 3."},
+ {t:"Matrices",q:"The identity matrix of order 2 is:",a:["[1 0; 0 1]","[0 1; 1 0]","[1 1; 1 1]","[0 0; 0 0]"],c:0,e:"An identity matrix has 1s on the main diagonal and 0s elsewhere."},
+ {t:"Differentiation",q:"The derivative of x² with respect to x is:",a:["x","2x","x³","2"],c:1,e:"Using d(xⁿ)/dx = nxⁿ⁻¹, the answer is 2x."},
+ {t:"Differentiation",q:"The derivative of a constant is:",a:["1","x","0","The constant"],c:2,e:"The derivative of any constant is zero."},
+ {t:"Integration",q:"∫ 1 dx equals:",a:["0","1","x + C","x² + C"],c:2,e:"The integral of 1 is x + C."},
+ {t:"Integration",q:"∫ 2x dx equals:",a:["2x² + C","x² + C","2 + C","x + C"],c:1,e:"Increase the power by 1 and divide by the new power: x² + C."},
+ {t:"Probability",q:"A fair coin is tossed once. Probability of getting heads is:",a:["0","1/4","1/2","1"],c:2,e:"There is 1 favourable outcome out of 2 equally likely outcomes."},
+ {t:"Probability",q:"The probability of an impossible event is:",a:["0","1/2","1","2"],c:0,e:"An impossible event has probability 0."}
+];
+let quiz=[],index=0,score=0,timeLeft=40,tick=null,locked=false;
+const $=id=>document.getElementById(id);
+function showHome(){clearInterval(tick);$("welcome").classList.remove("hidden");$("game").classList.add("hidden");$("result").classList.add("hidden")}
+function startGame(){
+ clearInterval(tick);
+ const cat=$("category").value;
+ quiz=questions.filter(q=>cat==="All"||q.t===cat).sort(()=>Math.random()-.5).slice(0,10);
+ index=0;score=0;
+ $("score").textContent=score;$("welcome").classList.add("hidden");$("result").classList.add("hidden");$("game").classList.remove("hidden");
+ showQuestion();
+}
+function showQuestion(){
+ locked=false;clearInterval(tick);timeLeft=40;
+ const q=quiz[index];
+ $("counter").textContent=`Question ${index+1} / ${quiz.length}`;
+ $("timer").textContent=timeLeft;$("topic").textContent="Topic: "+q.t;
+ $("question").textContent=q.q;$("feedback").textContent="";
+ $("next").classList.add("hidden");$("bar").style.width=(index/quiz.length*100)+"%";
+ $("answers").innerHTML="";
+ q.a.forEach((answer,i)=>{
+   const b=document.createElement("button");b.className="answer";b.textContent=String.fromCharCode(65+i)+". "+answer;
+   b.onclick=()=>chooseAnswer(i);$("answers").appendChild(b);
+ });
+ tick=setInterval(()=>{timeLeft--;$("timer").textContent=timeLeft;if(timeLeft<=0){clearInterval(tick);chooseAnswer(-1)}},1000);
+}
+function chooseAnswer(choice){
+ if(locked)return;locked=true;clearInterval(tick);
+ const q=quiz[index],buttons=[...$("answers").children];
+ buttons.forEach((b,i)=>{b.disabled=true;if(i===q.c)b.classList.add("correct");else if(i===choice)b.classList.add("incorrect")});
+ if(choice===q.c){score+=10;$("feedback").textContent="Correct! +10 points. "+q.e}
+ else if(choice===-1){$("feedback").textContent="Time is up! "+q.e}
+ else{$("feedback").textContent="Not quite. "+q.e}
+ $("score").textContent=score;$("next").textContent=index===quiz.length-1?"See Results":"Next Question →";$("next").classList.remove("hidden");
+}
+function nextQuestion(){
+ index++;
+ if(index<quiz.length)showQuestion();
+ else{
+  $("game").classList.add("hidden");$("result").classList.remove("hidden");
+  const percent=Math.round(score/(quiz.length*10)*100);
+  $("finalScore").textContent=`Your score: ${score} / ${quiz.length*10} (${percent}%)`;
+  $("message").textContent=percent>=80?"Excellent work! You are a Maths Champion!":percent>=50?"Good effort! Keep practising.":"Keep learning and try again. You can do it!";
+ }
+}
+function makeQR(){
+ const url=$("gameUrl").value.trim();
+ if(!/^https:\/\/.+/i.test(url)){alert("Please enter your published HTTPS game link.");return}
+ $("qrcode").innerHTML="";
+ const img=document.createElement("img");
+ img.alt="QR code for your game";
+ img.src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data="+encodeURIComponent(url);
+ $("qrcode").appendChild(img);
+}
+</script>
+</body>
+</html>
